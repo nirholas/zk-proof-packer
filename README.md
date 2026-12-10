@@ -1,53 +1,88 @@
 # ZK Proof Packer
 
-<!-- three.ws:badges -->
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/zk-proof-packer?style=flat&logo=github)](https://github.com/nirholas/zk-proof-packer/stargazers) [![Last commit](https://img.shields.io/github/last-commit/nirholas/zk-proof-packer?style=flat)](https://github.com/nirholas/zk-proof-packer/commits) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat)](https://github.com/nirholas/zk-proof-packer/pulls) [![AI agent friendly](https://img.shields.io/badge/AI%20agents-AGENTS.md%20%2B%20llms.txt-6d5dfc?style=flat)](https://github.com/nirholas/zk-proof-packer/blob/HEAD/AGENTS.md)
-<!-- /three.ws:badges -->
+ZK Proof Packer (the `zk-proof-packer` repository) is a static browser tool that turns `key=value` lines (proof size, public input size, signature count, account count and similar notes about a zero-knowledge proof payload) into a SHA-256 hashed JSON envelope with a `schemeStudy` object, and sizes the envelope against the 4,096-byte Solana transaction v1 limit (legacy transactions cap at 1,232 bytes).
 
+Open it at https://nirholas.github.io/zk-proof-packer/. Everything runs in your browser: no server, no account, no analytics, no key custody.
 
-Size ZK proof bytes, public inputs, and instructions before building a v1 transaction.
+It does not pack or size a proof. There is no proof parsing, serialization, compression or verification, no support for any proof system such as Groth16, and the numbers you type (such as `proofBytes=2048` or `publicInputsBytes=320`) are copied as strings and never added up: the byte meter measures the JSON text itself, not a modelled proof-plus-inputs payload. The envelope carries the fixed warning `Sizing model; no proof verification is performed.`
 
-## Why this exists
+## What it does
 
-Solana transaction v1 raises the maximum transaction size from 1,232 to 4,096 bytes. ZK Proof Packer explores a focused consumer use of that space while making the wire budget visible.
+1. You edit a text box. One `key: value` (or `key=value`) per line. The default is:
 
-## Working features
+   ```
+   proofBytes=2048
+   publicInputsBytes=320
+   signatures=4
+   accounts=12
+   instructionBytes=180
+   ```
+2. **Generate payload** returns a JSON envelope with `protocol: "txv1-labs/1"`, `product`, `type` (`crypto`), a `createdAt` timestamp, `contentHash` (SHA-256 of your trimmed input text, via Web Crypto), and your lines as a `schemeStudy` object (every value is a string: nothing is validated or summed), and `warning: "Sizing model; no proof verification is performed."`, a fixed string.
+3. The meter shows the JSON's UTF-8 size, how many v1 transactions it would need (size plus a fixed 320-byte overhead allowance, in 4,096-byte units), and how many fewer that is than legacy (size plus 220 bytes, in 1,232-byte units). These are fixed heuristics, not a serialized transaction.
+4. **Copy** puts the JSON on the clipboard. **Download** saves it as `zk-proof-packer-payload.json`.
+5. **Connect wallet** finds a Wallet Standard wallet, connects it, and labels the button with a shortened address and `v1` or `no v1`, from the `supportedTransactionVersions` of that wallet's `solana:signAndSendTransaction` feature. It never asks for a signature. With no wallet installed it prints "No Wallet Standard wallet detected" under the output.
 
-- Responsive monochrome product UI with deterministic payload generation
-- Live UTF-8 byte meter, v1 fit estimate, and legacy transaction comparison
-- Wallet Standard discovery and v1 capability reporting
-- Copy and download flows with no server, account, analytics, or custody
-- Dependency-free production build and Cloudflare Workers static configuration
-- Product contract test, security headers, security policy, and architecture docs
+It does not parse, pack, compress, generate or verify a zero-knowledge proof, support any proof system, add up the sizes you enter, or build, simulate or send a transaction. The output is an artifact for you or another program to use.
 
-## Status
+## Run locally
 
-This is a functional product prototype, not an audited transaction broadcaster. It intentionally stops at payload generation so users cannot mistake experimental sizing logic for a reviewed signing flow. Integrate the generated artifact with [First](https://github.com/nirholas/first-onchain) or a reviewed `@solana/kit >= 8` v1 sender.
-
-## Run
+Needs Node (CI runs 22) for the test and build, and Python 3 for the dev server.
 
 ```bash
-npm test
-npm run build
-npm run dev
+git clone https://github.com/nirholas/zk-proof-packer
+cd zk-proof-packer
+npm test          # checks concept.json and app.js and the key=value parser
+npm run build     # copies index.html, app.js, styles.css, _headers into dist/
+npm run dev       # python3 -m http.server 4173, then open http://localhost:4173
 ```
 
-Open http://localhost:4173. To deploy after authenticating Wrangler, run `npm run deploy`.
+`npm run deploy` builds and runs `wrangler deploy` (Cloudflare Workers static assets, config in `wrangler.jsonc`); it needs an authenticated Wrangler and `npm install` for the dev dependency. The public copy above is served by GitHub Pages straight from the repository root.
 
-## Transaction v1 rules
+## FAQ
 
-- Use transaction version 1 to access the 4,096-byte ceiling.
-- Set compute-unit and loaded-accounts-data-size limits explicitly; v1 defaults both to zero.
-- Check `supportedTransactionVersions.has(1)` before asking a wallet to sign.
-- Readers must set `maxSupportedTransactionVersion: 1`.
-- Read sponsor and indexer limits from `transactionConfig`, not Compute Budget instructions.
-- V1 supports 64 inline addresses, rejects duplicates, and does not use address lookup tables.
+### What is ZK Proof Packer?
 
-See [docs/PRODUCT.md](docs/PRODUCT.md) for product boundaries and extension points.
+A single-page tool (`index.html`, `app.js`, `styles.css`, no dependencies) that copies `key=value` notes about a proof payload into a hashed JSON envelope and shows how the envelope's own size compares with Solana transaction v1.
+
+### Does it pack or size a ZK proof?
+
+No. It never reads a proof. The tagline's idea, sizing proof bytes, public inputs and instructions, is limited to letting you type those numbers as text: `proofBytes=2048` is a string in the output, not a measurement. The tool cannot say whether a real proof plus its inputs fits in a v1 transaction.
+
+### Does the meter count the proofBytes, publicInputsBytes and instructionBytes I enter?
+
+No. The meter measures the byte length of the generated JSON plus a fixed 320-byte allowance. Changing `proofBytes` from 2048 to 200000 changes the JSON by a few characters, not by that many bytes.
+
+### Which proof systems does it support?
+
+None. The code has no knowledge of Groth16, PLONK, STARKs or any other system, no verifier and no curve operations. The only cryptographic operation is a SHA-256 digest of your input text through Web Crypto, used as the `contentHash`.
+
+### Is the output deterministic?
+
+The `contentHash` is: it is the SHA-256 of your trimmed input text, so the same text always gives the same hash. The JSON as a whole is not, because it includes a `createdAt` timestamp.
+
+### What input format does it accept?
+
+One field per line. Each line is split at its first `:` or `=`, so values can contain further colons or equals signs (a URL such as `endpoint: https://host:8443/x` stays whole). Lines with no separator are left out of the `None` object (they still count toward the content hash), and a repeated key keeps its last value.
+
+### How accurate is the size estimate?
+
+It is a rule of thumb. The tool measures the JSON text and adds a fixed 320 bytes (v1) or 220 bytes (legacy) for signatures and overhead. Wallets can change a transaction after you build it, so treat the result as a rough check, not a guarantee.
+
+### Does it sign or send anything?
+
+No. Connect wallet only connects through Wallet Standard and reads which transaction versions the wallet supports. There is no signing or sending code in the repository.
+
+### What is Solana transaction v1?
+
+A transaction format specified in [SIMD-0385](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0385-transaction-v1.md): version byte 129 (`0x81`), up to 4,096 bytes (legacy: 1,232), up to 64 accounts, and no address lookup tables. This page's "0x81 discriminator" figure is that version byte.
+
+### Can I use it in production?
+
+Not as a sender. It is an unaudited prototype that stops at payload generation. See [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 ## Star History
 
@@ -58,7 +93,7 @@ MIT
 
 If zk-proof-packer saves you time, **[star it on GitHub](https://github.com/nirholas/zk-proof-packer)**. Stars are how other developers and AI agents find the repositories worth trusting, and they cost you one click.
 
-Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=zk-proof-packer%3A%20Size%20ZK%20proof%20bytes%2C%20public%20inputs%2C%20and%20instructions%20before%20building%20a%20v1%20transaction&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer) · [Share on Bluesky](https://bsky.app/intent/compose?text=zk-proof-packer%3A%20Size%20ZK%20proof%20bytes%2C%20public%20inputs%2C%20and%20instructions%20before%20building%20a%20v1%20transaction%20https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer&t=zk-proof-packer%3A%20Size%20ZK%20proof%20bytes%2C%20public%20inputs%2C%20and%20instructions%20before%20building%20a%20v1%20transaction) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer&title=zk-proof-packer%3A%20Size%20ZK%20proof%20bytes%2C%20public%20inputs%2C%20and%20instructions%20before%20building%20a%20v1%20transaction)
+Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=zk-proof-packer%3A%20Record%20proof%20payload%20notes%20in%20a%20hashed%20JSON%20envelope%20with%20a%20Solana%20v1%20byte%20meter&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer) · [Share on Bluesky](https://bsky.app/intent/compose?text=zk-proof-packer%3A%20Record%20proof%20payload%20notes%20in%20a%20hashed%20JSON%20envelope%20with%20a%20Solana%20v1%20byte%20meter%20https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer&t=zk-proof-packer%3A%20Record%20proof%20payload%20notes%20in%20a%20hashed%20JSON%20envelope%20with%20a%20Solana%20v1%20byte%20meter) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fzk-proof-packer&title=zk-proof-packer%3A%20Record%20proof%20payload%20notes%20in%20a%20hashed%20JSON%20envelope%20with%20a%20Solana%20v1%20byte%20meter)
 
 ## Built for AI agents too
 

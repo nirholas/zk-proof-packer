@@ -1,6 +1,27 @@
 {
   "name": "zk-proof-packer",
   "version": "0.1.0",
+  "description": "Static browser tool that turns key=value notes about a ZK proof payload (proofBytes, publicInputsBytes, accounts) into a SHA-256 hashed JSON envelope and measures the JSON against Solana's 4,096-byte v1 limit. It does not parse, pack or verify proofs and does not sum the sizes you enter.",
+  "keywords": [
+    "solana",
+    "transaction-v1",
+    "zero-knowledge",
+    "json",
+    "sha256",
+    "wallet-standard",
+    "web-crypto",
+    "static-site",
+    "browser-tool"
+  ],
+  "homepage": "https://nirholas.github.io/zk-proof-packer/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nirholas/zk-proof-packer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nirholas/zk-proof-packer/issues"
+  },
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

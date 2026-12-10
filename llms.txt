@@ -1,17 +1,15 @@
 # zk-proof-packer
 
-> Size ZK proof bytes, public inputs, and instructions before building a v1 transaction.
+> Static browser tool that turns key=value notes about a ZK proof payload (proofBytes, publicInputsBytes, accounts) into a SHA-256 hashed JSON envelope and measures the JSON against Solana's 4,096-byte v1 limit. It does not parse, pack or verify proofs and does not sum the sizes you enter.
 
 zk-proof-packer is an open-source repository by nirholas, part of the three.ws ecosystem.
 
 ## Docs
 
 - [README](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md): install, usage and reference
-- [Why this exists](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#why-this-exists)
-- [Working features](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#working-features)
-- [Status](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#status)
-- [Run](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#run)
-- [Transaction v1 rules](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#transaction-v1-rules)
+- [What it does](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#what-it-does)
+- [Run locally](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#run-locally)
+- [FAQ](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#faq)
 - [License](https://github.com/nirholas/zk-proof-packer/blob/HEAD/README.md#license)
 - [AGENTS.md](https://github.com/nirholas/zk-proof-packer/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/zk-proof-packer/blob/HEAD/llms-full.txt): the README inlined
@@ -21,6 +19,6 @@ zk-proof-packer is an open-source repository by nirholas, part of the three.ws e
 - [Source](https://github.com/nirholas/zk-proof-packer)
 - [Issues](https://github.com/nirholas/zk-proof-packer/issues)
 - [Discussions](https://github.com/nirholas/zk-proof-packer/discussions)
-- [Homepage](https://three.ws)
+- [Live tool](https://nirholas.github.io/zk-proof-packer/)
 - [three.ws](https://three.ws): the platform this is part of
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 title: "zk-proof-packer"
-abstract: "Size ZK proof bytes, public inputs, and instructions before building a v1 transaction."
+abstract: "Static browser tool that turns key=value notes about a ZK proof payload (proofBytes, publicInputsBytes, accounts) into a SHA-256 hashed JSON envelope and measures the JSON against Solana's 4,096-byte v1 limit. It does not parse, pack or verify proofs and does not sum the sizes you enter."
 repository-code: "https://github.com/nirholas/zk-proof-packer"
-url: "https://three.ws"
+url: "https://nirholas.github.io/zk-proof-packer/"
 authors:
   - name: three.ws
     website: "https://three.ws"
